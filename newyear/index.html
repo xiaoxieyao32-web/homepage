@@ -52,7 +52,7 @@
   .sub{font-size:15px;line-height:1.9;color:#ffeedd;max-width:340px}
   .photo{margin:20px auto 4px;width:min(62vw,240px);aspect-ratio:4/5;border-radius:14px;overflow:hidden;
     border:3px solid rgba(255,233,168,.85);box-shadow:0 14px 40px rgba(0,0,0,.45);background:rgba(255,255,255,.08);
-    display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+    display:none;align-items:center;justify-content:center;cursor:pointer;position:relative}
   .photo img{width:100%;height:100%;object-fit:cover;display:none}
   .photo .hint{font-size:13px;line-height:1.8;color:#ffe3c2;padding:16px}
   .photo .heart{font-size:34px;display:block;margin-bottom:6px}
@@ -132,13 +132,15 @@ const $ = id => document.getElementById(id);
 const to = q.get('to'), from = q.get('from'), msg = q.get('msg'), photo = q.get('photo'), since = q.get('since');
 if (to) { $('toLine').textContent = '致 ' + to; $('coverTitle').textContent = to + '，给你留了一封跨年信'; document.title = '陪' + to + '跨年'; }
 if (from) $('fromLine').textContent = '—— ' + from;
-if (msg) $('msgTxt').innerHTML = msg.replace(/\|/g, '<br>').replace(/</g,'&lt;');
+if (msg) $('msgTxt').innerHTML = msg.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\|/g, '<br>');
 if (photo) showPhoto(photo);
+if (q.get('edit')==='1' && !photo) $('photoBox').style.display='flex';
 if (since) {
   const d = Math.floor((Date.now() - new Date(since).getTime()) / 864e5) + 1;
   if (d > 0) { $('daysNum').textContent = d; $('daysLine').style.display = 'block'; }
 }
-function showPhoto(src){ const img=$('photoImg'); img.src=src; img.style.display='block'; $('photoHint').style.display='none'; }
+function showPhoto(src){ const img=$('photoImg'); img.onerror=()=>{ $('photoBox').style.display='none'; };
+  img.src=src; img.style.display='block'; $('photoHint').style.display='none'; $('photoBox').style.display='flex'; }
 $('photoBox').onclick = () => $('photoInput').click();
 $('photoInput').onchange = e => { const f=e.target.files[0]; if(f) showPhoto(URL.createObjectURL(f)); };
 
@@ -195,23 +197,26 @@ setInterval(()=>{ const h=document.createElement('div'); h.className='float-hear
   h.style.animationDuration=(6+Math.random()*5)+'s'; document.body.appendChild(h);
   setTimeout(()=>h.remove(),12000); },1500);
 
-/* 信封 */
-$('envBtn').onclick=()=>{ $('cover').classList.add('hide'); burst(6); };
-
 /* 音乐：合成小旋律，无版权问题 */
 let audioCtx=null, playing=false, timer=null;
 const NOTES=[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440,523.25,659.25,783.99,1046.5];
-$('musicBtn').onclick=function(){
-  if(playing){ clearInterval(timer); playing=false; this.textContent='🎵 放首歌'; return; }
+function startMusic(){
+  if(playing) return;
   audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-  let i=0; playing=true; this.textContent='⏸ 先停一下';
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  let i=0; playing=true; $('musicBtn').textContent='⏸ 先停一下';
   const play=()=>{ const o=audioCtx.createOscillator(), g=audioCtx.createGain();
     o.type='sine'; o.frequency.value=NOTES[i++%NOTES.length];
     g.gain.setValueAtTime(.14,audioCtx.currentTime);
     g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.9);
     o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+.95); };
   play(); timer=setInterval(play,620);
-};
+}
+function stopMusic(){ clearInterval(timer); playing=false; $('musicBtn').textContent='🎵 放首歌'; }
+$('musicBtn').onclick=()=>{ playing ? stopMusic() : startMusic(); };
+
+/* 信封：点开有烟花+音乐 */
+$('envBtn').onclick=()=>{ $('cover').classList.add('hide'); burst(6); startMusic(); };
 
 /* 分享 */
 function toast(t){ const el=$('toast'); el.textContent=t; el.style.display='block'; setTimeout(()=>el.style.display='none',2400); }
