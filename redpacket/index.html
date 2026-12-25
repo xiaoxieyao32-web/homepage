@@ -106,6 +106,9 @@ button:active{transform:scale(.96)}
 .card .bless{margin-top:20px;font-size:clamp(21px,6vw,26px);font-weight:800;line-height:1.55;color:#fff3d6;min-height:2.6em;
   display:flex;align-items:center;justify-content:center}
 .card .sub{margin-top:10px;font-size:13px;color:rgba(255,233,184,.9);line-height:1.6}
+.card .personal-msg{display:none;margin-top:18px;padding:14px 16px;border:1.5px solid rgba(246,196,83,.9);border-radius:14px;background:rgba(255,214,110,.16);box-shadow:inset 0 0 18px rgba(255,214,110,.18),0 6px 18px rgba(0,0,0,.22);font-size:clamp(19px,5.6vw,24px);font-weight:900;line-height:1.55;color:#ffe9a8;white-space:pre-line;word-break:break-word}
+.card .personal-msg.show{display:block}
+.card .personal-msg.final{border-color:#ffe08a;background:rgba(255,214,110,.28);box-shadow:0 0 24px rgba(255,214,110,.55),inset 0 0 22px rgba(255,214,110,.3)}
 .card button{margin-top:22px;width:100%}
 .coin{position:fixed;z-index:11;width:16px;height:16px;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle at 35% 35%,#fff3c4,#f6c453 60%,#c98a12);box-shadow:0 0 8px rgba(255,200,60,.8)}
@@ -229,6 +232,7 @@ h1{background:linear-gradient(100deg,#8a6414 0%,#c9a227 22%,#fff0bc 42%,#e9c766 
 <div id="mask">
   <div class="card">
     <div class="seal" id="seal">福</div><svg class="sheepbig"><use href="#goldSheep"/></svg>
+    <div class="personal-msg" id="personalMsg"></div>
     <div class="bless" id="blessText"></div>
     <div class="sub" id="blessSub"></div>
     <button class="btn-gold" id="closeBtn">收下祝福，继续拆</button>
@@ -242,10 +246,12 @@ h1{background:linear-gradient(100deg,#8a6414 0%,#c9a227 22%,#fff0bc 42%,#e9c766 
 var q=new URLSearchParams(location.search);
 function param(keys,def){for(var i=0;i<keys.length;i++){var v=q.get(keys[i]);if(v)return v.trim();}return def;}
 var name=param(["name","to"],"最重要的人");
-var msg=param(["msg","message"],"红包雨下不停，点开任意一个，看看今年的好运藏在哪一句里。");
+var customMsg=param(["msg","message"],"");
+var msg=customMsg||"红包雨下不停，点开任意一个，看看今年的好运藏在哪一句里。";
 var from=param(["from","sender"],"");
 document.getElementById("toName").textContent=name;
 document.getElementById("msgLine").textContent=msg;
+if(customMsg){var pm=document.getElementById("personalMsg");pm.textContent="💌 "+customMsg;pm.classList.add("show");}
 document.title="给"+name+"的春节红包雨 🧧";
 if(from)document.getElementById("fromLine").textContent="—— 来自 "+from+" 的新年祝福";
 
@@ -284,6 +290,24 @@ function tone(f,t0,d,type,g){if(!AC)return;var o=AC.createOscillator(),gn=AC.cre
 function popSound(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();
   if(AC.state==="suspended")AC.resume();
   tone(880,0,.18,"triangle",.14);tone(1318,.07,.22,"triangle",.12);tone(1760,.14,.3,"sine",.1);}catch(e){}}
+
+function ensureAudio(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();
+  if(AC.state==="suspended")AC.resume();return true;}catch(e){return false;}}
+/* 惊喜音乐：WebAudio 合成五声音阶喜庆旋律，无版权音频 */
+function festiveMelody(final){
+  if(!ensureAudio())return;
+  var N={C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880,C6:1046.5,D6:1174.66,E6:1318.51,G6:1567.98,A6:1760,C7:2093};
+  var seq=final?
+    [N.C5,N.E5,N.G5,N.A5,N.G5,N.E5,N.G5,N.C6,N.A5,N.G5,N.E5,N.D5,N.E5,N.G5,N.C6,0,N.E6,N.D6,N.C6,N.A5,N.G5,N.A5,N.C6,N.E6,N.G6]:
+    [N.E5,N.G5,N.A5,N.G5,N.E5,N.C5,N.D5,N.E5];
+  var step=final?0.16:0.13;
+  seq.forEach(function(f,i){if(f)tone(f,i*step,step*1.7,"triangle",final?0.13:0.09);});
+  if(final){ /* 结尾和弦+锣鼓感低音 */
+    [N.C5,N.E5,N.G5,N.C6].forEach(function(f){tone(f,seq.length*step,1.1,"triangle",0.11);});
+    tone(130.81,0,0.5,"sine",0.16);tone(196,step*4,0.5,"sine",0.14);
+    tone(130.81,step*8,0.6,"sine",0.16);tone(261.63,seq.length*step,1.2,"sine",0.15);
+  }
+}
 
 /* 烟花 */
 var cv=document.getElementById("fx"),ctx=cv.getContext("2d"),parts=[],rockets=[];
@@ -339,7 +363,8 @@ for(var i=0;i<7;i++)setTimeout(spawn,i*180);
 function openPacket(p,x,y){
   if(p.classList.contains("opened"))return;
   p.classList.add("opened");popSound();coins(x,y);boom(x,y,42);
-  opened++;document.getElementById("opened").textContent=opened;
+  opened++;
+  festiveMelody(opened>=GOAL);document.getElementById("opened").textContent=opened;
   setTimeout(function(){p.remove();},480);
   var b=nextBlessing();
   document.getElementById("seal").textContent=CHARS[Math.floor(Math.random()*CHARS.length)];
@@ -349,6 +374,8 @@ function openPacket(p,x,y){
     for(var i=0;i<5;i++)setTimeout(launch,i*260);}
   else if(opened<GOAL)sub+=" · 再拆 "+(GOAL-opened)+" 个有惊喜";
   if(from)sub+="\n—— "+from;
+  var pmEl=document.getElementById("personalMsg");pmEl.classList.toggle("final",opened>=GOAL);
+  if(customMsg)pmEl.textContent=(opened>=GOAL?"💌 想对你说的话\n":"💌 ")+customMsg;
   document.getElementById("blessSub").innerText=sub;
   setTimeout(function(){mask.classList.add("show");},260);
 }
