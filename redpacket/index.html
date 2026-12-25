@@ -375,7 +375,7 @@ function openPacket(p,x,y){
   else if(opened<GOAL)sub+=" · 再拆 "+(GOAL-opened)+" 个有惊喜";
   if(from)sub+="\n—— "+from;
   var pmEl=document.getElementById("personalMsg");pmEl.classList.toggle("final",opened>=GOAL);
-  if(customMsg)pmEl.textContent=(opened>=GOAL?"💌 想对你说的话\n":"💌 ")+customMsg;
+  if(customMsg)pmEl.textContent=customMsg;
   document.getElementById("blessSub").innerText=sub;
   setTimeout(function(){mask.classList.add("show");},260);
 }
