@@ -3,6 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style id="gate-hide">body{display:none!important}</style>
+<script>
+(function(){
+  var VALID_CODES=['1302604b'];
+  var code=new URLSearchParams(location.search).get('code');
+  if(VALID_CODES.indexOf(code)!==-1){
+    var s=document.getElementById('gate-hide'); if(s)s.remove();
+    return;
+  }
+  window.setInterval=function(){return 0};
+  window.setTimeout=function(){return 0};
+  window.requestAnimationFrame=function(){return 0};
+  document.addEventListener('DOMContentLoaded',function(){
+    document.title='专属链接';
+    document.body.removeAttribute('style');
+    document.body.innerHTML='<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:\'PingFang SC\',\'Microsoft YaHei\',system-ui,sans-serif;background:#7a0a12;color:#ffe9b8"><div style="font-size:52px;margin-bottom:16px">🧧</div><div style="font-size:20px;font-weight:700;line-height:1.6">请联系卖家获取专属链接</div><div style="font-size:14px;opacity:.85;margin-top:10px;line-height:1.7">这个页面需要专属码才能打开<br>拍下后卖家会发你带码的链接</div></div>';
+    var s=document.getElementById('gate-hide'); if(s)s.remove();
+  });
+})();
+</script>
 <title>陪你跨年</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
